@@ -1,0 +1,220 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Profile information
+  profile UserProfile?
+
+  // Interviews
+  interviews Interview[]
+
+  // Progress tracking
+  achievements Achievement[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Resume and skills
+  resumeUrl      String?
+  resumeText     String?
+  resumeFileName String?
+  skills         String? // JSON string of skills array
+  experience     String? // Years of experience
+  projects       String? // JSON string of projects array
+  education      String?
+  currentRole    String?
+  targetRole     String?
+  companies      String? // JSON string of companies worked at
+  achievements   String? // JSON string of professional achievements
+  
+  // Preferences
+  preferredLevel    String @default("FRESHER") // ExperienceLevel as string
+  preferredLanguage String @default("english")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("user_profiles")
+}
+
+model Interview {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Interview configuration
+  role            String
+  experienceLevel String // ExperienceLevel as string
+  interviewType   String // InterviewType as string
+  duration        Int    // Duration in minutes
+  language        String @default("english")
+
+  // Interview data
+  questions       InterviewQuestion[]
+  status          String @default("SCHEDULED") // InterviewStatus as string
+  startedAt       DateTime?
+  completedAt     DateTime?
+  
+  // Scores and feedback
+  feedback        InterviewFeedback?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("interviews")
+}
+
+model InterviewQuestion {
+  id          String @id @default(cuid())
+  interviewId String
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  // Question details
+  questionText String
+  questionType String // QuestionType as string
+  category     String // QuestionCategory as string
+  difficulty   String // DifficultyLevel as string
+  order        Int
+
+  // User response
+  userAnswer    String?
+  audioUrl      String? // URL to recorded audio response
+  responseTime  Int?    // Response time in seconds
+  confidence    Float?  // Confidence score from voice analysis
+
+  // AI-generated follow-up
+  followUpGenerated Boolean @default(false)
+  followUpQuestion  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("interview_questions")
+}
+
+model InterviewFeedback {
+  id          String @id @default(cuid())
+  interviewId String @unique
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  // Overall scores (0-100)
+  overallScore      Float
+  technicalScore    Float
+  communicationScore Float
+  confidenceScore   Float
+  fluencyScore      Float
+
+  // Detailed feedback - stored as JSON strings
+  strengths         String? // JSON array
+  weaknesses        String? // JSON array
+  improvements      String? // JSON array
+  recommendations   String? // JSON array
+
+  // Performance analysis
+  avgResponseTime   Float?
+  totalQuestions    Int
+  questionsAnswered Int
+
+  // AI-generated summary
+  summaryText       String?
+  detailedAnalysis  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("interview_feedback")
+}
+
+model QuestionBank {
+  id       String @id @default(cuid())
+  question String
+  type     String // QuestionType as string
+  category String // QuestionCategory as string
+  
+  // Targeting
+  role             String
+  experienceLevel  String // ExperienceLevel as string
+  difficulty       String // DifficultyLevel as string
+  
+  // Metadata
+  tags             String? // JSON array
+  isActive         Boolean @default(true)
+  usageCount       Int     @default(0)
+  
+  // Follow-up patterns
+  followUpPatterns String? // JSON array
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("question_bank")
+}
+
+model Achievement {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type        String // AchievementType as string
+  title       String
+  description String
+  iconUrl     String?
+  progress    Int     @default(0) // Progress towards achievement (0-100)
+  isUnlocked  Boolean @default(false)
+  unlockedAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("achievements")
+}
+
+// Analytics and progress tracking
+model UserProgress {
+  id     String @id @default(cuid())
+  userId String
+
+  // Progress metrics
+  totalInterviews     Int   @default(0)
+  avgOverallScore     Float @default(0)
+  avgTechnicalScore   Float @default(0)
+  avgCommunicationScore Float @default(0)
+  avgConfidenceScore  Float @default(0)
+
+  // Improvement tracking
+  scoreImprovement    Float @default(0) // Percentage improvement
+  consistencyStreak   Int   @default(0) // Days of consistent practice
+  lastInterviewDate   DateTime?
+
+  // Skills development - stored as JSON strings
+  skillsImproved      String? // JSON array
+  focusAreas          String? // JSON array
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId])
+  @@map("user_progress")
+}
