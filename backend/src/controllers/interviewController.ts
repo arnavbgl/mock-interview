@@ -142,6 +142,13 @@ export class InterviewController {
         data: { interview },
       };
 
+      // Add cache-busting headers to ensure fresh data
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+
       res.json(response);
     } catch (error) {
       next(error);
@@ -178,6 +185,25 @@ export class InterviewController {
 
       logger.info(`Starting interview for user: ${req.user.id}, role: ${interview.role}, type: ${interview.interviewType}`);
 
+      // Check if questions already exist for this interview
+      const existingQuestions = await prisma.interviewQuestion.findMany({
+        where: { interviewId: interview.id },
+      });
+
+      if (existingQuestions.length > 0) {
+        logger.warn(`Questions already exist for interview ${interview.id}, using existing questions`);
+        
+        const response: ApiResponse = {
+          success: true,
+          data: { 
+            interview: { ...interview, status: InterviewStatus.IN_PROGRESS },
+            currentQuestion: existingQuestions[0],
+            totalQuestions: existingQuestions.length,
+          },
+        };
+        return res.json(response);
+      }
+
       // Generate initial questions using AI
       const questionCount = this.getQuestionCount(interview.interviewType, interview.duration);
       
@@ -191,6 +217,11 @@ export class InterviewController {
       });
 
       logger.info(`Successfully generated ${aiQuestions.questions.length} questions`);
+
+      // Log each question before saving
+      aiQuestions.questions.forEach((q, index) => {
+        logger.info(`Question ${index + 1}: ${q.text.substring(0, 80)}...`);
+      });
 
       // Save questions to database
       const questions = await Promise.all(
@@ -401,9 +432,7 @@ export class InterviewController {
       }
 
       // Generate feedback based on answers
-      console.log('Generating feedback for interview:', interview.id);
       const feedback = await this.generateInterviewFeedback(interview);
-      console.log('Generated feedback:', feedback);
       
       // Create feedback record
       const createdFeedback = await prisma.interviewFeedback.create({
@@ -412,14 +441,19 @@ export class InterviewController {
           ...feedback,
         },
       });
-      console.log('Created feedback record:', createdFeedback.id);
 
-      // Update interview status
+      // Update interview status and get complete interview with feedback
       const completedInterview = await prisma.interview.update({
         where: { id: interview.id },
         data: {
           status: InterviewStatus.COMPLETED,
           completedAt: new Date(),
+        },
+        include: {
+          questions: {
+            orderBy: { order: 'asc' },
+          },
+          feedback: true,
         },
       });
 
@@ -435,6 +469,13 @@ export class InterviewController {
           message: 'Interview completed successfully',
         },
       };
+
+      // Add cache-busting headers
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
 
       res.json(response);
     } catch (error) {

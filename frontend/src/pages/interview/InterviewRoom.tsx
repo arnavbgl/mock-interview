@@ -135,22 +135,8 @@ export const InterviewRoom: React.FC = () => {
         clearTimeout(speechTimeoutRef.current)
       }
       window.speechSynthesis?.cancel()
-      setIsPlaying(false)
     }
   }, [])
-
-  // Stop speech when interview completes
-  useEffect(() => {
-    if (interview?.status === 'COMPLETED') {
-      if (speechTimeoutRef.current) {
-        clearTimeout(speechTimeoutRef.current)
-        speechTimeoutRef.current = null
-      }
-      window.speechSynthesis?.cancel()
-      setIsPlaying(false)
-      console.log('Interview completed - stopping all speech')
-    }
-  }, [interview?.status])
 
   const initializeInterview = async () => {
     try {
@@ -193,12 +179,10 @@ export const InterviewRoom: React.FC = () => {
     if (!voiceSettings.enabled || !window.speechSynthesis) return
     
     // Prevent speaking the same question twice
-    if (lastSpokenQuestion.current === text && isPlaying) {
-      console.log('Skipping duplicate speech - already playing:', text.substring(0, 50))
+    if (lastSpokenQuestion.current === text) {
+      console.log('Skipping duplicate speech for same question')
       return
     }
-    
-    console.log('Speaking question:', text.substring(0, 50), '...')
     
     // Clear any existing timeout
     if (speechTimeoutRef.current) {
@@ -212,7 +196,7 @@ export const InterviewRoom: React.FC = () => {
     
     // Set timeout to speak after a delay
     speechTimeoutRef.current = setTimeout(() => {
-      if (!window.speechSynthesis || isPlaying) return
+      if (!window.speechSynthesis) return
       
       const utterance = new SpeechSynthesisUtterance(text)
       utterance.rate = voiceSettings.rate
@@ -226,12 +210,10 @@ export const InterviewRoom: React.FC = () => {
       utterance.onstart = () => {
         setIsPlaying(true)
         lastSpokenQuestion.current = text
-        console.log('Started speaking:', text.substring(0, 50))
       }
       
       utterance.onend = () => {
         setIsPlaying(false)
-        console.log('Finished speaking')
       }
       
       utterance.onerror = () => {
@@ -240,7 +222,7 @@ export const InterviewRoom: React.FC = () => {
       }
       
       window.speechSynthesis.speak(utterance)
-    }, 500) // Increased delay to prevent overlap
+    }, 300) // Increased delay to prevent overlap
   }
 
   const startRecording = async () => {
@@ -299,31 +281,10 @@ export const InterviewRoom: React.FC = () => {
       const nextResult = await interviewService.getNextQuestion(interview.id, currentQuestion.id)
       
       if (nextResult.isCompleted) {
-        // Interview completed - stop all speech first
-        if (speechTimeoutRef.current) {
-          clearTimeout(speechTimeoutRef.current)
-          speechTimeoutRef.current = null
-        }
-        window.speechSynthesis?.cancel()
-        setIsPlaying(false)
-        
-        console.log('Interview completed, stopping speech and navigating to feedback')
-        console.log('Feedback URL will be:', `/interview/${interview.id}/feedback`)
-        
-        try {
-          const result = await interviewService.completeInterview(interview.id)
-          console.log('Interview completion result:', result)
-          toast.success('Interview completed!')
-          
-          // Wait a bit longer to ensure feedback is generated
-          setTimeout(async () => {
-            console.log('Navigating to feedback page...')
-            navigate(`/interview/${interview.id}/feedback`)
-          }, 2000)
-        } catch (error) {
-          console.error('Failed to complete interview:', error)
-          toast.error('Failed to complete interview')
-        }
+        // Interview completed
+        await interviewService.completeInterview(interview.id)
+        toast.success('Interview completed!')
+        navigate(`/interview/${interview.id}/feedback`)
       } else if (nextResult.question) {
         // Next question available
         setCurrentQuestion(nextResult.question)
@@ -335,12 +296,10 @@ export const InterviewRoom: React.FC = () => {
         // Clear last spoken question to allow new question to be spoken
         lastSpokenQuestion.current = null
         
-        // Delay speech to avoid overlap  
+        // Delay speech to avoid overlap
         setTimeout(() => {
-          if (nextResult.question) {
-            speakQuestion(nextResult.question.questionText)
-          }
-        }, 800)
+          speakQuestion(nextResult.question.questionText)
+        }, 500)
       }
     } catch (error) {
       console.error('Failed to submit answer:', error)
@@ -362,31 +321,9 @@ export const InterviewRoom: React.FC = () => {
       const nextResult = await interviewService.getNextQuestion(interview.id, currentQuestion.id)
       
       if (nextResult.isCompleted) {
-        // Interview completed - stop all speech first
-        if (speechTimeoutRef.current) {
-          clearTimeout(speechTimeoutRef.current)
-          speechTimeoutRef.current = null
-        }
-        window.speechSynthesis?.cancel()
-        setIsPlaying(false)
-        
-        console.log('Skip completed, stopping speech and navigating to feedback')
-        console.log('Feedback URL will be:', `/interview/${interview.id}/feedback`)
-        
-        try {
-          const result = await interviewService.completeInterview(interview.id)
-          console.log('Interview completion result:', result)
-          toast.success('Interview completed!')
-          
-          // Wait a bit longer to ensure feedback is generated
-          setTimeout(async () => {
-            console.log('Navigating to feedback page...')
-            navigate(`/interview/${interview.id}/feedback`)
-          }, 2000)
-        } catch (error) {
-          console.error('Failed to complete interview:', error)
-          toast.error('Failed to complete interview')
-        }
+        await interviewService.completeInterview(interview.id)
+        toast.success('Interview completed!')
+        navigate(`/interview/${interview.id}/feedback`)
       } else if (nextResult.question) {
         setCurrentQuestion(nextResult.question)
         setQuestionIndex(nextResult.questionNumber! - 1)
@@ -397,12 +334,10 @@ export const InterviewRoom: React.FC = () => {
         // Clear last spoken question to allow new question to be spoken
         lastSpokenQuestion.current = null
         
-        // Delay speech to avoid overlap  
+        // Delay speech to avoid overlap
         setTimeout(() => {
-          if (nextResult.question) {
-            speakQuestion(nextResult.question.questionText)
-          }
-        }, 800)
+          speakQuestion(nextResult.question.questionText)
+        }, 500)
       }
     } catch (error) {
       console.error('Failed to skip question:', error)
@@ -413,27 +348,10 @@ export const InterviewRoom: React.FC = () => {
   const endInterview = async () => {
     if (!interview) return
 
-    // Stop all speech first
-    if (speechTimeoutRef.current) {
-      clearTimeout(speechTimeoutRef.current)
-      speechTimeoutRef.current = null
-    }
-    window.speechSynthesis?.cancel()
-    setIsPlaying(false)
-
     try {
-      console.log('Manual interview end, stopping speech and navigating to feedback')
-      console.log('Feedback URL will be:', `/interview/${interview.id}/feedback`)
-      
-      const result = await interviewService.completeInterview(interview.id)
-      console.log('Interview completion result:', result)
+      await interviewService.completeInterview(interview.id)
       toast.success('Interview ended')
-      
-      // Wait a bit longer to ensure feedback is generated
-      setTimeout(async () => {
-        console.log('Navigating to feedback page...')
-        navigate(`/interview/${interview.id}/feedback`)
-      }, 2000)
+      navigate(`/interview/${interview.id}/feedback`)
     } catch (error) {
       console.error('Failed to end interview:', error)
       toast.error('Failed to end interview')
@@ -478,7 +396,7 @@ export const InterviewRoom: React.FC = () => {
             <Button
               variant="outline"
               onClick={endInterview}
-              className="text-white border-white hover:bg-white hover:text-blue-900"
+              className="text-red-600 border-red-600 hover:bg-red-600 hover:text-white"
             >
               End Interview
             </Button>
@@ -607,7 +525,7 @@ export const InterviewRoom: React.FC = () => {
                   <Button
                     variant="outline"
                     onClick={skipQuestion}
-                    className="text-white border-white/50 hover:bg-white/10"
+                    className="text-orange-600 border-orange-600 hover:bg-orange-600 hover:text-white"
                   >
                     <SkipForward className="w-4 h-4 mr-2" />
                     Skip Question

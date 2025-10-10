@@ -110,17 +110,17 @@ export const Progress: React.FC = () => {
         )
 
         setSkillsBreakdown([
-          { name: 'Technical Skills', value: avgTechnical, color: '#3B82F6' },
-          { name: 'Communication', value: avgCommunication, color: '#10B981' },
-          { name: 'Confidence', value: avgConfidence, color: '#8B5CF6' },
-          { name: 'Fluency', value: avgFluency, color: '#F59E0B' },
-        ])
+          { name: 'Technical Skills', value: avgTechnical, color: '#2563EB' }, // Blue
+          { name: 'Communication', value: avgCommunication, color: '#059669' }, // Green
+          { name: 'Confidence', value: avgConfidence, color: '#7C3AED' }, // Purple
+          { name: 'Fluency', value: avgFluency, color: '#DC2626' }, // Red
+        ].sort((a, b) => b.value - a.value)) // Sort by value descending for better visualization
       } else {
         setSkillsBreakdown([
-          { name: 'Technical Skills', value: 0, color: '#3B82F6' },
-          { name: 'Communication', value: 0, color: '#10B981' },
-          { name: 'Confidence', value: 0, color: '#8B5CF6' },
-          { name: 'Fluency', value: 0, color: '#F59E0B' },
+          { name: 'Technical Skills', value: 0, color: '#2563EB' }, // Blue
+          { name: 'Communication', value: 0, color: '#059669' }, // Green
+          { name: 'Confidence', value: 0, color: '#7C3AED' }, // Purple
+          { name: 'Fluency', value: 0, color: '#DC2626' }, // Red
         ])
       }
 
@@ -411,29 +411,75 @@ export const Progress: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <PieChart className="w-5 h-5 text-purple-600" />
+              <BarChart3 className="w-5 h-5 text-purple-600" />
               <span>Skills Breakdown</span>
             </CardTitle>
             <CardDescription>Your current skill scores</CardDescription>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <RechartsPieChart>
-                <Pie
-                  data={skillsBreakdown}
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={80}
-                  dataKey="value"
-                  label={({ name, value }) => `${name}: ${value}%`}
-                >
-                  {skillsBreakdown.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value) => [`${value}%`, 'Score']} />
-              </RechartsPieChart>
-            </ResponsiveContainer>
+            {skillsBreakdown.length > 0 ? (
+              <div className="space-y-4">
+                {skillsBreakdown.map((skill, index) => (
+                  <motion.div 
+                    key={skill.name} 
+                    className="space-y-2 p-3 rounded-lg hover:bg-gray-50 transition-colors duration-200"
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                  >
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center space-x-2">
+                        <div
+                          className="w-3 h-3 rounded-full"
+                          style={{ backgroundColor: skill.color }}
+                        />
+                        <span className="text-sm font-medium text-gray-700">{skill.name}</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm font-bold text-gray-900">{skill.value}%</span>
+                        <div className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          skill.value >= 80 ? 'bg-green-100 text-green-800' :
+                          skill.value >= 60 ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {skill.value >= 80 ? 'Excellent' : skill.value >= 60 ? 'Good' : 'Needs Work'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-4 shadow-inner">
+                      <motion.div
+                        className="h-4 rounded-full shadow-sm"
+                        style={{
+                          backgroundColor: skill.color,
+                          background: `linear-gradient(90deg, ${skill.color}, ${skill.color}dd)`
+                        }}
+                        initial={{ width: 0 }}
+                        animate={{ width: `${skill.value}%` }}
+                        transition={{ duration: 0.8, delay: index * 0.1 }}
+                      />
+                    </div>
+                  </motion.div>
+                ))}
+                
+                {/* Summary */}
+                <div className="mt-6 pt-4 border-t border-gray-200">
+                  <div className="text-center">
+                    <p className="text-sm text-gray-600">
+                      Overall Average: <span className="font-semibold text-gray-900">
+                        {Math.round(skillsBreakdown.reduce((sum, skill) => sum + skill.value, 0) / skillsBreakdown.length)}%
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="h-[300px] flex items-center justify-center text-gray-500">
+                <div className="text-center">
+                  <BarChart3 className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+                  <p>Complete interviews to see your skill breakdown</p>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

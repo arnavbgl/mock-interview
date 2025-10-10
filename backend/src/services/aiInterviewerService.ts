@@ -49,9 +49,14 @@ export class AIInterviewerService {
 
       const questions = this.parseQuestionResponse(response, request);
       
-      logger.info(`Generated ${questions.length} questions for role: ${request.role}`);
+      // Ensure questions are unique by text
+      const uniqueQuestions = questions.filter((question, index, self) => 
+        index === self.findIndex(q => q.text === question.text)
+      );
       
-      return { questions };
+      logger.info(`Generated ${uniqueQuestions.length} unique questions for role: ${request.role} (filtered from ${questions.length})`);
+      
+      return { questions: uniqueQuestions };
     } catch (error) {
       logger.error('OpenAI generation failed, falling back to default questions:', error);
       
@@ -332,6 +337,8 @@ PERSONALIZATION STRATEGY: Create questions that specifically reference their ski
 
   private getFallbackQuestions(request: AIQuestionRequest): AIQuestionResponse['questions'] {
     // Comprehensive fallback questions (minimum 10) if AI generation fails
+    logger.info(`Generating fallback questions for ${request.role} at ${request.experienceLevel} level`)
+    
     const fallbackQuestions = [
       {
         text: "Tell me about yourself and your professional background.",
@@ -421,7 +428,19 @@ PERSONALIZATION STRATEGY: Create questions that specifically reference their ski
 
     // Ensure we return at least the requested number of questions
     const questionsToReturn = Math.max(request.questionCount, 10);
-    return fallbackQuestions.slice(0, questionsToReturn);
+    const selectedQuestions = fallbackQuestions.slice(0, questionsToReturn);
+    
+    // Ensure questions are unique by text
+    const uniqueQuestions = selectedQuestions.filter((question, index, self) => 
+      index === self.findIndex(q => q.text === question.text)
+    );
+    
+    logger.info(`Returning ${uniqueQuestions.length} unique fallback questions (filtered from ${selectedQuestions.length}):`);
+    uniqueQuestions.forEach((q, index) => {
+      logger.info(`  ${index + 1}. ${q.text.substring(0, 50)}...`);
+    });
+    
+    return uniqueQuestions;
   }
 }
 
