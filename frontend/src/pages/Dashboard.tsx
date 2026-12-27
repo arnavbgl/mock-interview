@@ -3,13 +3,10 @@ import { Link } from 'react-router-dom'
 import { 
   Play, 
   TrendingUp, 
-  Clock, 
   Target,
   Award,
   BarChart3,
-  Plus,
-  Calendar
-} from 'lucide-react'
+  Plus } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useAuthStore } from '@/stores/authStore'
@@ -17,7 +14,7 @@ import { interviewService } from '@/services/interviewService'
 import type { Interview } from '@/types'
 
 export const Dashboard: React.FC = () => {
-  const { user, profile } = useAuthStore()
+  const { user } = useAuthStore()
   const [recentInterviews, setRecentInterviews] = useState<Interview[]>([])
   const [stats, setStats] = useState({
     totalInterviews: 0,

@@ -102,7 +102,6 @@ export const InterviewSetup: React.FC = () => {
     },
   })
 
-  const watchedType = watch('interviewType')
 
   // Load existing resume data on component mount
   useEffect(() => {

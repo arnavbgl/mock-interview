@@ -4,11 +4,9 @@ import {
   TrendingUp, 
   TrendingDown, 
   Target, 
-  Clock, 
   MessageCircle,
   Mic,
   Award,
-  FileText,
   Download,
   Share2,
   RefreshCw,
@@ -22,10 +20,10 @@ import toast from 'react-hot-toast'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { interviewService } from '@/services/interviewService'
-import type { Interview, InterviewFeedback } from '@/types'
+import type { Interview, InterviewFeedback as InterviewFeedbackData } from '@/types'
 
 // Mock feedback generation for demonstration
-const generateMockFeedback = (interview: Interview): InterviewFeedback => {
+const generateMockFeedback = (interview: Interview): InterviewFeedbackData => {
   const questionCount = interview.questions?.length || 5
   const answeredCount = interview.questions?.filter(q => q.userAnswer).length || questionCount
   
@@ -73,7 +71,7 @@ const generateMockFeedback = (interview: Interview): InterviewFeedback => {
 export const InterviewFeedback: React.FC = () => {
   const { id } = useParams<{ id: string }>()
   const [interview, setInterview] = useState<Interview | null>(null)
-  const [feedback, setFeedback] = useState<InterviewFeedback | null>(null)
+  const [feedback, setFeedback] = useState<InterviewFeedbackData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
@@ -106,7 +104,7 @@ export const InterviewFeedback: React.FC = () => {
         const mockFeedback = generateMockFeedback(interviewData)
         setFeedback(mockFeedback)
         if (retryCount >= 3) {
-          toast.info('Using generated feedback - interview data processing may still be in progress')
+          toast('Using generated feedback - interview data processing may still be in progress')
         } else {
           toast.success('Feedback generated successfully!')
         }
@@ -262,7 +260,7 @@ export const InterviewFeedback: React.FC = () => {
               <div>
                 <div className="font-medium text-gray-700">Duration</div>
                 <div className="text-2xl font-bold text-blue-600">
-                  {Math.round((feedback.avgResponseTime * feedback.questionsAnswered) / 60)}m
+                  {Math.round(((feedback.avgResponseTime || 0) * feedback.questionsAnswered) / 60)}m
                 </div>
               </div>
             </div>

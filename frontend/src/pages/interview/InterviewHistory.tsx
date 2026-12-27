@@ -9,17 +9,15 @@ import {
   Filter,
   Search,
   Eye,
-  Download,
   MoreVertical,
   CheckCircle,
   XCircle,
-  Pause,
   Play
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { interviewService } from '@/services/interviewService'
 import type { Interview, InterviewStatus } from '@/types'
 

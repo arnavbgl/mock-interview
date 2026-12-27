@@ -1,5 +1,5 @@
 import api from './api'
-import type { ApiResponse, User, UserProfile, LoginForm, RegisterForm } from '@/types'
+import type { ApiResponse, User, LoginForm, RegisterForm } from '@/types'
 
 export interface AuthResponse {
   user: User

@@ -6,14 +6,9 @@ import {
   Calendar, 
   Award,
   BarChart3,
-  PieChart,
   LineChart,
   Trophy,
-  Flame,
-  Clock,
-  MessageCircle,
-  Mic
-} from 'lucide-react'
+  Flame } from 'lucide-react'
 import { 
   LineChart as RechartsLineChart, 
   Line, 
@@ -24,22 +19,18 @@ import {
   Legend, 
   ResponsiveContainer,
   BarChart as RechartsBarChart,
-  Bar,
-  PieChart as RechartsPieChart,
-  Cell,
-  Pie
-} from 'recharts'
+  Bar } from 'recharts'
 import { motion } from 'framer-motion'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { interviewService } from '@/services/interviewService'
 import { useAuthStore } from '@/stores/authStore'
-import type { Interview, InterviewFeedback } from '@/types'
+import type { Interview } from '@/types'
 
 export const Progress: React.FC = () => {
   const { user } = useAuthStore()
-  const [isLoading, setIsLoading] = useState(true)
+  const [, setIsLoading] = useState(true)
   const [selectedTimeRange, setSelectedTimeRange] = useState('30d')
   const [interviews, setInterviews] = useState<Interview[]>([])
   const [progressData, setProgressData] = useState<any[]>([])
@@ -66,7 +57,7 @@ export const Progress: React.FC = () => {
       // Generate progress over time data
       const progressOverTime = completedInterviews
         .sort((a, b) => new Date(a.completedAt!).getTime() - new Date(b.completedAt!).getTime())
-        .map((interview, index) => ({
+        .map((interview) => ({
           date: new Date(interview.completedAt!).toLocaleDateString(),
           overallScore: interview.feedback?.overallScore || 0,
           technicalScore: interview.feedback?.technicalScore || 0,

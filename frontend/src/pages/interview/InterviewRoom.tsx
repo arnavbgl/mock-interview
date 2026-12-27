@@ -4,13 +4,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Mic, 
   MicOff, 
-  Play, 
-  Pause, 
   SkipForward, 
   MessageCircle,
   Clock,
   CheckCircle,
-  AlertCircle,
   Volume2,
   VolumeX
 } from 'lucide-react'
@@ -20,7 +17,7 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { interviewService } from '@/services/interviewService'
 import { useInterviewStore } from '@/stores/interviewStore'
-import type { Interview, InterviewQuestion, InterviewStatus } from '@/types'
+import type { Interview, InterviewQuestion } from '@/types'
 
 export const InterviewRoom: React.FC = () => {
   const { id } = useParams<{ id: string }>()
@@ -36,7 +33,7 @@ export const InterviewRoom: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false)
   const [responseTime, setResponseTime] = useState(0)
   const [startTime, setStartTime] = useState<Date | null>(null)
-  const speechTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const speechTimeoutRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const lastSpokenQuestion = useRef<string | null>(null)
   const recognitionRef = useRef<SpeechRecognition | null>(null)
   const [isListening, setIsListening] = useState(false)
@@ -90,7 +87,7 @@ export const InterviewRoom: React.FC = () => {
         if (event.error === 'not-allowed') {
           toast.error('Microphone access denied. Please enable microphone permissions.')
         } else if (event.error === 'no-speech') {
-          toast.info('No speech detected. Please try speaking again.')
+          toast('No speech detected. Please try speaking again.')
         }
       }
 
@@ -119,7 +116,7 @@ export const InterviewRoom: React.FC = () => {
   }, [id])
 
   useEffect(() => {
-    let interval: NodeJS.Timeout
+    let interval: ReturnType<typeof setInterval>
     if (startTime) {
       interval = setInterval(() => {
         setResponseTime(Math.floor((Date.now() - startTime.getTime()) / 1000))
@@ -256,7 +253,7 @@ export const InterviewRoom: React.FC = () => {
     setIsRecording(false)
     setIsListening(false)
     setTranscript('')
-    toast.info('🛑 Recording stopped. You can edit your answer before submitting.')
+    toast('🛑 Recording stopped. You can edit your answer before submitting.')
   }
 
   const submitAnswer = async () => {
@@ -298,7 +295,7 @@ export const InterviewRoom: React.FC = () => {
         
         // Delay speech to avoid overlap
         setTimeout(() => {
-          speakQuestion(nextResult.question.questionText)
+          speakQuestion(nextResult.question?.questionText || '')
         }, 500)
       }
     } catch (error) {
@@ -336,7 +333,7 @@ export const InterviewRoom: React.FC = () => {
         
         // Delay speech to avoid overlap
         setTimeout(() => {
-          speakQuestion(nextResult.question.questionText)
+          speakQuestion(nextResult.question?.questionText || '')
         }, 500)
       }
     } catch (error) {

@@ -6,7 +6,6 @@ import {
   User,
   BarChart3,
   History,
-  Settings,
   LogOut,
   Target
 } from 'lucide-react'
